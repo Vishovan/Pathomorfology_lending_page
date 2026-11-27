@@ -1591,8 +1591,8 @@
       transition: opacity 0.28s ease;
     }
     .stroma-fill {
-      fill: rgba(168, 132, 232, 0.12);
-      stroke: rgba(192, 132, 252, 0.28);
+      fill: none;
+      stroke: none;
       stroke-width: 1.8;
       transition: opacity 0.35s ease;
     }
@@ -1626,8 +1626,8 @@
       stroke-width: 2.4;
     }
     .np.cls-l {
-      fill: rgba(192, 132, 252, 0.15);
-      stroke: #c084fc;
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.55);
       stroke-width: 2.3;
     }
     .np.cls-s {
@@ -3508,7 +3508,7 @@
           legBox.innerHTML =
             '<div class="gw-leg-item' + (activeFocusCls === 'p' ? ' active' : '') + '" data-cls="p"><i class="gw-swatch" style="background:#f59e0b"></i><span>Опухоль Ki-67+ (нажать — фокус)</span></div>' +
             '<div class="gw-leg-item' + (activeFocusCls === 'n' ? ' active' : '') + '" data-cls="n"><i class="gw-swatch" style="background:#60a5fa"></i><span>Опухоль Ki-67− (нажать — фокус)</span></div>' +
-            '<div class="gw-leg-item' + (activeFocusCls === 'l' ? ' active' : '') + '" data-cls="l"><i class="gw-swatch" style="background:#c084fc"></i><span>Лимфоциты (вне знаменателя)</span></div>' +
+            '<div class="gw-leg-item' + (activeFocusCls === 'l' ? ' active' : '') + '" data-cls="l"><i class="gw-swatch" style="background:#94a3b8"></i><span>Лимфоциты (вне знаменателя)</span></div>' +
             '<div class="gw-leg-item' + (activeFocusCls === 's' ? ' active' : '') + '" data-cls="s"><i class="gw-swatch" style="background:#94a3b8"></i><span>Строма (вне знаменателя)</span></div>';
         } else {
           ensureHer2Rings();
@@ -3531,7 +3531,7 @@
           legBox.innerHTML =
             '<div class="gw-leg-item' + (activeFocusCls === 'p' ? ' active' : '') + '" data-cls="p"><i class="gw-swatch" style="border:2.5px solid #E5B87B;background:rgba(229,184,123,0.25)"></i><span>HER2 3+ (клик по клетке — правка)</span></div>' +
             '<div class="gw-leg-item' + (activeFocusCls === 'n' ? ' active' : '') + '" data-cls="n"><i class="gw-swatch" style="border:2px dashed #E5B87B"></i><span>HER2 2+ (пограничное кольцо)</span></div>' +
-            '<div class="gw-leg-item' + (activeFocusCls === 'l' ? ' active' : '') + '" data-cls="l"><i class="gw-swatch" style="background:#c084fc"></i><span>Лимфоциты (исключены)</span></div>' +
+            '<div class="gw-leg-item' + (activeFocusCls === 'l' ? ' active' : '') + '" data-cls="l"><i class="gw-swatch" style="background:#94a3b8"></i><span>Лимфоциты (исключены)</span></div>' +
             '<div class="gw-leg-item' + (activeFocusCls === 's' ? ' active' : '') + '" data-cls="s"><i class="gw-swatch" style="background:#94a3b8"></i><span>Строма (исключена)</span></div>';
         }
 
