@@ -2,6 +2,7 @@
 Streamlit Cloud entrypoint (`streamlit_app.py`) for the Pathology Smart Gateway
 Landing Page & Interactive Product Showcase (Ki-67 & HER2).
 
+Live Landing URL: https://pathomorfologylendingpage-tt2c8xmphzvqxmre9lxgtp.streamlit.app
 Repository: https://github.com/Vishovan/Pathomorfology_lending_page
 Main WSI Product: https://pathomorphology.streamlit.app
 """
@@ -22,24 +23,29 @@ except ImportError:  # pragma: no cover - allows unit testing without streamlit 
 REPO_ROOT = Path(__file__).resolve().parent
 ASSETS_DIR = REPO_ROOT / "assets"
 MAIN_PRODUCT_URL = "https://pathomorphology.streamlit.app"
+LANDING_APP_URL = "https://pathomorfologylendingpage-tt2c8xmphzvqxmre9lxgtp.streamlit.app"
 _COMMENT_RE = re.compile(r"<!--(?!\s*\[if)[\s\S]*?-->")
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=8)
 def build_landing_html(initial_product: str = "ki67", initial_view: str = "landing") -> str:
     """Assemble compact, pre-warmed landing page HTML for instant Streamlit startup."""
     landing_path = ASSETS_DIR / "landing.html"
     plates_path = ASSETS_DIR / "plates.css"
+    fallback_index = REPO_ROOT / "index.html"
 
-    html = landing_path.read_text(encoding="utf-8")
-    plates_css = plates_path.read_text(encoding="utf-8") if plates_path.exists() else ""
-
-    # Inline lightweight compressed plates & strip HTML comments cleanly outside <script>
-    html = html.replace('<link rel="stylesheet" href="plates.css" />', "")
-    html = html.replace("/* __PLATES_CSS__ */", plates_css)
-    head_body, sep, tail_script = html.partition("<script>")
-    head_body = _COMMENT_RE.sub("", head_body)
-    html = head_body + sep + tail_script
+    if landing_path.is_file():
+        html = landing_path.read_text(encoding="utf-8")
+        plates_css = plates_path.read_text(encoding="utf-8") if plates_path.is_file() else ""
+        html = html.replace('<link rel="stylesheet" href="plates.css" />', "")
+        html = html.replace("/* __PLATES_CSS__ */", plates_css)
+        head_body, sep, tail_script = html.partition("<script>")
+        head_body = _COMMENT_RE.sub("", head_body)
+        html = head_body + sep + tail_script
+    elif fallback_index.is_file():
+        html = fallback_index.read_text(encoding="utf-8")
+    else:
+        raise FileNotFoundError("Neither assets/landing.html nor index.html was found.")
 
     valid_products = {"ki67", "her2"}
     valid_views = {"landing", "deck"}
@@ -127,11 +133,19 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
-    params = st.query_params
-    initial_product = str(params.get("product", "ki67")).lower()
-    initial_view = str(params.get("view", "landing")).lower()
+    try:
+        params = st.query_params
+        initial_product = str(params.get("product", "ki67")).lower()
+        initial_view = str(params.get("view", "landing")).lower()
+    except Exception:
+        initial_product = "ki67"
+        initial_view = "landing"
 
-    full_html = build_landing_html(initial_product=initial_product, initial_view=initial_view)
+    try:
+        full_html = build_landing_html(initial_product=initial_product, initial_view=initial_view)
+    except Exception:
+        full_html = _PREWARMED_HTML
+
     components.html(full_html, height=1080, scrolling=True)
 
 

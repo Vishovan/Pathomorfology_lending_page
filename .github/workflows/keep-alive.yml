@@ -1,0 +1,204 @@
+name: Keep Streamlit Landing Awake
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Run every 2 hours to prevent Streamlit Community Cloud hibernation.
+    - cron: '37 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: 'Optional landing Streamlit URL to wake and hold active'
+        required: false
+        default: ''
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Selenium
+        run: pip install --quiet selenium
+
+      - name: Wake & Refresh Streamlit WebSocket Session
+        env:
+          LENDING_URL: "${{ inputs.app_url || vars.STREAMLIT_APP_URL || 'https://pathomorfologylendingpage-tt2c8xmphzvqxmre9lxgtp.streamlit.app/' }}"
+          MAIN_PRODUCT_URL: "https://pathomorphology.streamlit.app/"
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          import time
+          from selenium import webdriver
+          from selenium.common.exceptions import WebDriverException
+          from selenium.webdriver.chrome.options import Options
+          from selenium.webdriver.common.by import By
+
+          SLEEP_MARKERS = ("gone to sleep", "this app has gone to sleep", "get this app back up")
+          WAKE_TEXTS = ("get this app back up", "yes, get this app back up", "wake up", "wake")
+
+          lending_url = (os.environ.get("LENDING_URL") or "").strip()
+          main_url = (os.environ.get("MAIN_PRODUCT_URL") or "").strip()
+
+          urls = [u for u in re.split(r"[\s,]+", lending_url) if u.strip()]
+          if main_url and main_url not in urls:
+              urls.append(main_url)
+
+          def find_and_click_wake(driver) -> str | None:
+              def scan_current_context() -> str | None:
+                  buttons = driver.find_elements(By.CSS_SELECTOR, "button, [role='button'], [data-testid*='wake']")
+                  for btn in buttons:
+                      try:
+                          txt = (btn.text or btn.get_attribute("aria-label") or "").strip()
+                          if any(w in txt.lower() for w in WAKE_TEXTS):
+                              try:
+                                  btn.click()
+                              except Exception:
+                                  driver.execute_script("arguments[0].click();", btn)
+                              return txt or "wake-button"
+                      except Exception:
+                          continue
+                  return driver.execute_script("""
+                      const markers = ['get this app back up', 'wake up', 'wake'];
+                      function walk(root) {
+                        for (const el of root.querySelectorAll('*')) {
+                          if ((el.tagName === 'BUTTON' || el.getAttribute('role') === 'button') && el.innerText) {
+                            const t = el.innerText.trim().toLowerCase();
+                            if (markers.some(m => t.includes(m))) {
+                              el.click();
+                              return el.innerText.trim();
+                            }
+                          }
+                          if (el.shadowRoot) {
+                            const res = walk(el.shadowRoot);
+                            if (res) return res;
+                          }
+                        }
+                        return null;
+                      }
+                      return walk(document);
+                  """)
+
+              hit = scan_current_context()
+              if hit:
+                  return hit
+              frames = driver.find_elements(By.TAG_NAME, "iframe")
+              for idx in range(len(frames)):
+                  try:
+                      driver.switch_to.default_content()
+                      driver.switch_to.frame(driver.find_elements(By.TAG_NAME, "iframe")[idx])
+                      hit = scan_current_context()
+                      if hit:
+                          return hit
+                  except Exception:
+                      pass
+              driver.switch_to.default_content()
+              return None
+
+          def inspect_app_state(driver) -> tuple[bool, bool]:
+              def check_context() -> tuple[bool, bool]:
+                  body_txt = ""
+                  try:
+                      body_txt = (driver.find_element(By.TAG_NAME, "body").text or "").lower()
+                  except Exception:
+                      pass
+                  sleeping = any(m in body_txt for m in SLEEP_MARKERS)
+                  mounted = bool(
+                      driver.find_elements(
+                          By.CSS_SELECTOR,
+                          "[data-testid='stAppViewContainer'], .stApp, section.main, canvas",
+                      )
+                  )
+                  return sleeping, mounted
+
+              sleeping, mounted = check_context()
+              frames = driver.find_elements(By.TAG_NAME, "iframe")
+              for idx in range(len(frames)):
+                  try:
+                      driver.switch_to.default_content()
+                      driver.switch_to.frame(driver.find_elements(By.TAG_NAME, "iframe")[idx])
+                      fsleep, fmount = check_context()
+                      sleeping = sleeping or fsleep
+                      mounted = mounted or fmount
+                  except Exception:
+                      pass
+              driver.switch_to.default_content()
+              if not sleeping and not mounted and frames:
+                  for fr in frames:
+                      src = (fr.get_attribute("src") or "").lower()
+                      if "streamlit" in src or "/~/" in src or src.startswith("https://"):
+                          mounted = True
+                          break
+              return sleeping, mounted
+
+          opts = Options()
+          opts.add_argument("--headless=new")
+          opts.add_argument("--no-sandbox")
+          opts.add_argument("--disable-dev-shm-usage")
+          opts.add_argument("--window-size=1440,900")
+          opts.add_argument(
+              "--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+              "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+          )
+
+          driver = webdriver.Chrome(options=opts)
+          driver.set_page_load_timeout(45)
+          failures = []
+
+          try:
+              for url in urls:
+                  print(f"=== Pinging {url} ===")
+                  ok = False
+                  for attempt in range(1, 4):
+                      try:
+                          driver.get(url)
+                      except WebDriverException as exc:
+                          print(f"Attempt {attempt} navigation warning: {exc}")
+                          time.sleep(5)
+                          continue
+
+                      clicked_wake = False
+                      deadline = time.time() + 95
+                      while time.time() < deadline:
+                          time.sleep(3)
+                          wake_label = find_and_click_wake(driver)
+                          if wake_label:
+                              clicked_wake = True
+                              print(f"Clicked Streamlit wake-up button: {wake_label!r}")
+                              time.sleep(10)
+                              continue
+
+                          sleeping, mounted = inspect_app_state(driver)
+                          if sleeping:
+                              print("App still sleeping, waiting...")
+                              continue
+                          if mounted:
+                              print(f"App mounted (title={driver.title!r}, woke={clicked_wake}). Holding session 25s...")
+                              for _ in range(5):
+                                  time.sleep(5)
+                                  try:
+                                      driver.execute_script(
+                                          "window.dispatchEvent(new Event('mousemove'));"
+                                          "window.scrollBy(0, 1); window.scrollBy(0, -1);"
+                                      )
+                                  except Exception:
+                                      pass
+                              print(f"Keep-alive completed for {url}")
+                              ok = True
+                              break
+                      if ok:
+                          break
+                  if not ok:
+                      failures.append(url)
+          finally:
+              driver.quit()
+
+          if failures:
+              raise SystemExit(f"Failed to verify live Streamlit mount for: {', '.join(failures)}")
+          PY

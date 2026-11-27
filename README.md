@@ -2,6 +2,7 @@
 
 Официальный сайт-лендинг и интерактивная витрина проекта **Pathology Smart Gateway** — локального ИИ-шлюза цифровой патоморфологии рака молочной железы (автоматический подсчёт индекса пролиферации **Ki-67** и мембранного статуса **HER2** по полнослайдовым гистологическим изображениям WSI).
 
+- **Живой сайт-лендинг (Streamlit Cloud):** [https://pathomorfologylendingpage-tt2c8xmphzvqxmre9lxgtp.streamlit.app](https://pathomorfologylendingpage-tt2c8xmphzvqxmre9lxgtp.streamlit.app)
 - **Основной рабочий продукт (MVP-стенд WSI):** [https://pathomorphology.streamlit.app](https://pathomorphology.streamlit.app)
 - **Репозиторий лендинга:** [https://github.com/Vishovan/Pathomorfology_lending_page](https://github.com/Vishovan/Pathomorfology_lending_page)
 
@@ -17,7 +18,7 @@
 3. **Калькулятор эффекта для заведующего ПАО / лаборатории:**
    - Расчёт экономии времени врачей-патоморфологов (протокол `IKWG` 8,5 мин → 2,0 мин с ИИ) и бюджета при тарифах `250 / 500 / 1 000 ₽` за стекло.
 4. **Два режима просмотра (`Лендинг` и `Питч-дек 16:9`):**
-   - Полноценный адаптивный скролл-лендинг и встроенный режим широкоэкранной презентации из 13 слайдов с управлением клавишами `←` / `→`.
+   - Полноценный адаптивный скролл-лендинг и встроенный режим широкоэкранной презентации с управлением клавишами `←` / `→`.
 5. **Прямой переход в рабочий стенд:**
    - Все ключевые CTA ведут на основной облачный стенд [https://pathomorphology.streamlit.app](https://pathomorphology.streamlit.app) с реальным серверным инференсом `StarDist2D (.h5)` и вьюером `OpenSeadragon`.
 
@@ -33,12 +34,4 @@ streamlit run streamlit_app.py
 Также поддерживаются URL-параметры для прямых ссылок на нужный продуктовый контур или режим презентации:
 - `?product=ki67` — контур ИГХ Ki-67 (по умолчанию)
 - `?product=her2` — контур ИГХ HER2 (0 / 1+ / 2+ / 3+)
-- `?view=deck` — запуск сразу в режиме презентации 16:9 (12 слайдов)
-
----
-
-## Деплой на Streamlit Community Cloud
-
-1. Подключите репозиторий `Vishovan/Pathomorfology_lending_page` в панели [share.streamlit.io](https://share.streamlit.io).
-2. Укажите ветку `main` и главный файл `streamlit_app.py`.
-3. Нажмите **Deploy**.
+- `?view=deck` — запуск сразу в режиме презентации 16:9

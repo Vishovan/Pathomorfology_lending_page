@@ -15,3 +15,10 @@ gatherUsageStats = false
 
 [runner]
 fastReruns = true
+
+[server]
+headless = true
+enableCORS = false
+enableXsrfProtection = false
+enableWebsocketCompression = true
+maxUploadSize = 50
