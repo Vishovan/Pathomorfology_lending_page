@@ -1,9 +1,9 @@
 [theme]
-base = "dark"
-primaryColor = "#81D9CE"
-backgroundColor = "#000000"
-secondaryBackgroundColor = "#050908"
-textColor = "#FFFFFF"
+base = "light"
+primaryColor = "#2251cc"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f6f8fb"
+textColor = "#0b1220"
 font = "sans serif"
 
 [client]
@@ -18,7 +18,6 @@ fastReruns = true
 
 [server]
 headless = true
-enableCORS = false
-enableXsrfProtection = false
+enableXsrfProtection = true
 enableWebsocketCompression = true
-maxUploadSize = 50
+maxUploadSize = 1
